@@ -52,15 +52,28 @@ export default function MapSection({
         zoomControl: true,
       });
 
-      L.tileLayer(
-        "https://cartodb-basemaps-{s}.global.ssl.fastly.net/light_all/{z}/{x}/{y}{r}.png",
-        {
+      // Mapbox light-v11 basemap (CARTO's free tiles now require an API key).
+      // Token is a public, URL-restricted pk.* token set in Vercel.
+      const mapboxToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+      if (mapboxToken) {
+        L.tileLayer(
+          `https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/512/{z}/{x}/{y}@2x?access_token=${mapboxToken}`,
+          {
+            attribution:
+              '&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            tileSize: 512,
+            zoomOffset: -1,
+            maxZoom: 20,
+          }
+        ).addTo(map);
+      } else {
+        // Fallback so the map never renders blank if the token is missing.
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           attribution:
-            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-          maxZoom: 20,
-          subdomains: "abcd",
-        }
-      ).addTo(map);
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+          maxZoom: 19,
+        }).addTo(map);
+      }
 
       // Building markers (dark pins)
       const buildingIcon = L.divIcon({
