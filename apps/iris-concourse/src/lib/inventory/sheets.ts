@@ -70,9 +70,26 @@ export function sheetsConfigured(): boolean {
   );
 }
 
+// Accepts the private key however it was pasted into Vercel: the bare
+// "-----BEGIN…" value, the value still wrapped in JSON quotes, with literal
+// "\n" escapes or real line breaks, or the entire service-account JSON file.
+function normalizePrivateKey(raw: string): string {
+  let k = raw.trim();
+  if (k.startsWith("{")) {
+    try {
+      k = String(JSON.parse(k).private_key || "");
+    } catch {
+      /* fall through and treat as a plain value */
+    }
+  }
+  k = k.replace(/^"private_key"\s*:\s*/, "").trim().replace(/,$/, "");
+  if (k.startsWith('"') && k.endsWith('"')) k = k.slice(1, -1);
+  return k.replace(/\\n/g, "\n").replace(/\r/g, "");
+}
+
 function getSheets() {
   const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const key = (process.env.GOOGLE_PRIVATE_KEY || "").replace(/\\n/g, "\n");
+  const key = normalizePrivateKey(process.env.GOOGLE_PRIVATE_KEY || "");
   if (!email || !key) throw new Error("Google service account env vars are not configured");
   const auth = new google.auth.JWT({
     email,
